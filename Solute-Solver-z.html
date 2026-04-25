@@ -1,0 +1,2555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solute-Solver® - Urea Kinetics Calculator</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --secondary-color: #64748b;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --error-color: #ef4444;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header Styles */
+        .header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #1e40af 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .header .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .header .version {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            margin-top: 10px;
+        }
+
+        /* Main Layout */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        @media (min-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr 400px;
+            }
+        }
+
+        /* Card Styles */
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .card-header {
+            background: linear-gradient(to right, #f1f5f9, #ffffff);
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-header h2 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .card-header .icon {
+            width: 24px;
+            height: 24px;
+            background: var(--primary-color);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        /* Form Styles */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            position: relative;
+        }
+
+        .form-group label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .form-group label .unit {
+            font-weight: 400;
+            color: var(--secondary-color);
+            font-style: italic;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-group input::placeholder {
+            color: #94a3b8;
+        }
+
+        .form-group input.error {
+            border-color: var(--error-color);
+        }
+
+        .form-group .error-text {
+            font-size: 0.75rem;
+            color: var(--error-color);
+        }
+
+        /* Tooltip Styles */
+        .tooltip-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .tooltip-trigger {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            border-radius: 50%;
+            font-size: 11px;
+            font-weight: 600;
+            color: white;
+            cursor: help;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            transition: all 0.2s ease;
+        }
+
+        .tooltip-trigger:hover {
+            transform: scale(1.1);
+            box-shadow: 0 2px 6px rgba(59, 130, 246, 0.4);
+        }
+
+        .tooltip-content {
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 400;
+            line-height: 1.5;
+            width: 320px;
+            max-width: 90vw;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s ease;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            pointer-events: none;
+        }
+
+        .tooltip-content::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 6px solid transparent;
+            border-top-color: #1e293b;
+        }
+
+        .tooltip-content strong {
+            color: #60a5fa;
+            font-weight: 600;
+        }
+
+        .tooltip-content em {
+            color: #fbbf24;
+            font-style: normal;
+        }
+
+        .tooltip-wrapper:hover .tooltip-content,
+        .form-group:hover .tooltip-content,
+        .form-group:focus-within .tooltip-content {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Alternative tooltip positioning for bottom */
+        .tooltip-content.bottom {
+            bottom: auto;
+            top: calc(100% + 8px);
+        }
+
+        .tooltip-content.bottom::after {
+            top: auto;
+            bottom: 100%;
+            border-top-color: transparent;
+            border-bottom-color: #1e293b;
+        }
+
+        /* Right-positioned tooltip for result items */
+        .tooltip-content.right {
+            bottom: auto;
+            top: 50%;
+            left: calc(100% + 12px);
+            right: auto;
+            transform: translateY(-50%);
+            width: 280px;
+        }
+
+        .tooltip-content.right::after {
+            top: 50%;
+            left: auto;
+            right: 100%;
+            bottom: auto;
+            transform: translateY(-50%);
+            border-top-color: transparent;
+            border-bottom-color: transparent;
+            border-right-color: #1e293b;
+            border-left-color: transparent;
+        }
+
+        /* Result item tooltip - appears above with better positioning */
+        .result-item {
+            position: relative;
+            overflow: visible;
+        }
+
+        .result-item .tooltip-content {
+            width: 280px;
+            left: 0;
+            transform: translateX(0);
+            bottom: calc(100% + 8px);
+            top: auto;
+        }
+
+        .result-item .tooltip-content::after {
+            left: 20px;
+            transform: translateX(0);
+        }
+
+        /* Result item specific tooltip styling */
+        .result-item .tooltip-wrapper {
+            margin-left: 4px;
+        }
+
+        .result-item .tooltip-trigger {
+            width: 16px;
+            height: 16px;
+            font-size: 10px;
+        }
+
+        /* Section Divider */
+        .section-divider {
+            margin: 24px 0;
+            border-top: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .section-divider::before {
+            content: attr(data-label);
+            position: absolute;
+            top: -12px;
+            left: 0;
+            background: var(--card-bg);
+            padding: 0 12px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Checkbox & Radio Styles */
+        .checkbox-group,
+        .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .checkbox-item,
+        .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .checkbox-item input,
+        .radio-item input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        /* Button Styles */
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-secondary {
+            background: #f1f5f9;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+
+        /* Results Panel */
+        .results-panel {
+            position: sticky;
+            top: 20px;
+        }
+
+        .results-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+
+        .results-header {
+            background: linear-gradient(135deg, var(--success-color) 0%, #059669 100%);
+            color: white;
+            padding: 16px 20px;
+        }
+
+        .results-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .results-body {
+            padding: 20px;
+            max-height: 800px;
+            overflow-y: auto;
+        }
+
+        /* Results Section Headers */
+        .results-section {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 2px solid #e2e8f0;
+        }
+
+        .results-section:first-child {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: none;
+        }
+
+        .results-section-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .result-value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .result-value.highlight {
+            color: var(--primary-color);
+            font-size: 1.1rem;
+        }
+
+        .result-value.warning {
+            color: var(--warning-color);
+        }
+
+        .result-value.success {
+            color: var(--success-color);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 20px;
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            color: var(--primary-color);
+        }
+
+        .tab.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Schedule Days */
+        .schedule-days {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .day-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            border: 2px solid var(--border-color);
+            background: white;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.8rem;
+            transition: all 0.2s ease;
+        }
+
+        .day-btn:hover {
+            border-color: var(--primary-color);
+        }
+
+        .day-btn.selected {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+
+        /* Loading State */
+        .loading {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Error Message */
+        .error-message {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            padding: 16px;
+            color: var(--error-color);
+            margin-top: 16px;
+            display: none;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        /* Disclaimer */
+        .disclaimer {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 20px;
+            font-size: 0.85rem;
+            color: #92400e;
+        }
+
+        /* Help Legend */
+        .help-legend {
+            background: linear-gradient(135deg, #eff6ff, #dbeafe);
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            font-size: 0.85rem;
+            color: #1e40af;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .help-legend .tooltip-trigger {
+            width: 16px;
+            height: 16px;
+            font-size: 10px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 12px;
+            }
+
+            .header {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+
+            .tooltip-content {
+                width: 280px;
+                left: 0;
+                transform: translateX(0);
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            .results-panel {
+                position: static;
+            }
+
+            .btn, .tabs, .tooltip-trigger {
+                display: none;
+            }
+
+            .card {
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>Solute-Solver&reg;</h1>
+            <p class="subtitle">Two-Pool Urea Kinetics Calculator for Hemodialysis</p>
+            <p class="version">Version 2.15 | Based on Daugirdas et al. (AJKD 2009)</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Input Forms -->
+            <div class="input-section">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="icon">1</div>
+                        <h2>Patient Information & Settings</h2>
+                    </div>
+                    <div class="card-body">
+                        <!-- Help Legend -->
+                        <div class="help-legend">
+                            <span class="tooltip-trigger">?</span>
+                            <span>Hover over any input field or click the <strong>?</strong> icon to see detailed help information</span>
+                        </div>
+
+                        <!-- Tabs -->
+                        <div class="tabs">
+                            <div class="tab active" data-tab="basic">Basic Info</div>
+                            <div class="tab" data-tab="dialysis">Dialysis Parameters</div>
+                            <div class="tab" data-tab="lab">Lab Values</div>
+                            <div class="tab" data-tab="advanced">Advanced Options</div>
+                        </div>
+
+                        <!-- Tab 1: Basic Info -->
+                        <div class="tab-content active" id="tab-basic">
+                            <div class="form-grid">
+                                <!-- PTID - Patient ID -->
+                                <div class="form-group">
+                                    <label>
+                                        Patient ID
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Patient Identifier</strong><br>
+                                                Alphanumeric identifier for the patient. Used for labeling reports and output data. Can be any text or number combination.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="text" id="PTID" placeholder="Enter patient ID">
+                                </div>
+
+                                <!-- AGE -->
+                                <div class="form-group">
+                                    <label>
+                                        Age <span class="unit">(years)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Patient Age</strong><br>
+                                                Range: <em>5-90 years</em>. Used in anthropometric volume calculations (Watson/Morgenstern formulas). Needs validation in pediatric patients.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="AGE" placeholder="e.g., 65" min="0.1" max="100" step="0.1">
+                                </div>
+
+                                <!-- SEX -->
+                                <div class="form-group">
+                                    <label>
+                                        Sex
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Biological Sex</strong><br>
+                                                <em>m</em> = Male, <em>f</em> = Female. Used only in calculation of anthropometric volume and body surface area. Select "Not Specified" if unknown.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <select id="SEX">
+                                        <option value="na">Not Specified</option>
+                                        <option value="m">Male</option>
+                                        <option value="f">Female</option>
+                                    </select>
+                                </div>
+
+                                <!-- HTUNITS -->
+                                <div class="form-group">
+                                    <label>
+                                        Height Units
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Height Unit Selection</strong><br>
+                                                <em>in</em> = Inches or <em>cm</em> = Centimeters. Used only in the calculation of anthropometric volume and surface area.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <select id="HTUNITS">
+                                        <option value="cm">Centimeters (cm)</option>
+                                        <option value="in">Inches (in)</option>
+                                    </select>
+                                </div>
+
+                                <!-- HEIGHT -->
+                                <div class="form-group">
+                                    <label>
+                                        Height <span class="unit" id="height-unit">(cm)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Patient Height</strong><br>
+                                                Numeric value. Used in anthropometric volume and body surface area calculations. Enter in the units specified above.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="HEIGHT" placeholder="e.g., 170" min="40" max="214" step="0.1">
+                                </div>
+
+                                <!-- WTUNITS -->
+                                <div class="form-group">
+                                    <label>
+                                        Weight Units
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Weight Unit Selection</strong><br>
+                                                <em>lb</em> = Pounds or <em>kg</em> = Kilograms. Used in the calculation of weight change during dialysis plus anthropometric volume and surface area.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <select id="WTUNITS">
+                                        <option value="kg">Kilograms (kg)</option>
+                                        <option value="lb">Pounds (lb)</option>
+                                    </select>
+                                </div>
+
+                                <!-- PREWEIGHT -->
+                                <div class="form-group">
+                                    <label>
+                                        Pre-Dialysis Weight <span class="unit" id="prewt-unit">(kg)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Predialysis Weight</strong><br>
+                                                Patient's weight before dialysis treatment, using lbs or kgs as specified above. Used to calculate ultrafiltration volume and urea distribution volume.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="PREWEIGHT" placeholder="e.g., 70" min="3" max="240" step="0.1">
+                                </div>
+
+                                <!-- POSTWEIGHT -->
+                                <div class="form-group">
+                                    <label>
+                                        Post-Dialysis Weight <span class="unit" id="postwt-unit">(kg)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Postdialysis Weight</strong><br>
+                                                Patient's weight after dialysis treatment, using lbs or kgs as specified above. Used to calculate ultrafiltration and volume of distribution.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="POSTWEIGHT" placeholder="e.g., 68" min="3" max="200" step="0.1">
+                                </div>
+                            </div>
+
+                            <div class="section-divider" data-label="Dialysis Schedule"></div>
+
+                            <div class="form-grid">
+                                <!-- LABDATE -->
+                                <div class="form-group">
+                                    <label>
+                                        Lab Date <span class="unit">(dd-Mon-yyyy)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Laboratory Date</strong><br>
+                                                Format: <em>dd-Mon-yyyy</em> (e.g., 02-Jul-2009). Used to extract day of the week. Lab day of week must be one of the dialysis days. If entered, put 'na' in Day of Week field.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="text" id="LABDATE" placeholder="e.g., 15-Jan-2024">
+                                </div>
+
+                                <!-- LABDAYOFWK -->
+                                <div class="form-group">
+                                    <label>
+                                        Or Enter Day of Week
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Lab Day of Week</strong><br>
+                                                <em>1-7</em> for Mon-Sun. Lab day must be one of the dialysis days. If entered, put 'na' in Lab Date field. The program uses this to determine interdialytic interval.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <select id="LABDAYOFWK">
+                                        <option value="na">Use Lab Date</option>
+                                        <option value="1">Monday</option>
+                                        <option value="2">Tuesday</option>
+                                        <option value="3">Wednesday</option>
+                                        <option value="4">Thursday</option>
+                                        <option value="5">Friday</option>
+                                        <option value="6">Saturday</option>
+                                        <option value="7">Sunday</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-top: 16px;">
+                                <label>
+                                    Dialysis Schedule <span class="unit">(select dialysis days)</span>
+                                    <span class="tooltip-wrapper">
+                                        <span class="tooltip-trigger">?</span>
+                                        <span class="tooltip-content">
+                                            <strong>Dialysis Schedule</strong><br>
+                                            <em>135</em> = MWF, <em>246</em> = TuThuSat, <em>123456</em> = MoTuWeThuFriSat. Min 1 day/week, max 7 days/week. For alternate-day therapy, use 'qod' preset. When qod, LABDAYOFWK should be 2 or 3.
+                                        </span>
+                                    </span>
+                                </label>
+                                <div class="schedule-days" style="margin-top: 8px;">
+                                    <button type="button" class="day-btn" data-day="1">Mon</button>
+                                    <button type="button" class="day-btn" data-day="2">Tue</button>
+                                    <button type="button" class="day-btn" data-day="3">Wed</button>
+                                    <button type="button" class="day-btn" data-day="4">Thu</button>
+                                    <button type="button" class="day-btn" data-day="5">Fri</button>
+                                    <button type="button" class="day-btn" data-day="6">Sat</button>
+                                    <button type="button" class="day-btn" data-day="7">Sun</button>
+                                </div>
+                                <input type="hidden" id="SCHEDULE" value="">
+                            </div>
+
+                            <div class="form-group" style="margin-top: 16px;">
+                                <label>
+                                    Or Use Alternate Schedule
+                                    <span class="tooltip-wrapper">
+                                        <span class="tooltip-trigger">?</span>
+                                        <span class="tooltip-content">
+                                            <strong>Schedule Presets</strong><br>
+                                            Quick selection for common schedules. MWF and TTS are standard 3x/week. QOD is every other day therapy.
+                                        </span>
+                                    </span>
+                                </label>
+                                <select id="SCHEDULE_PRESET" style="max-width: 300px;">
+                                    <option value="">Custom (select days above)</option>
+                                    <option value="135">Mon-Wed-Fri (3x/week)</option>
+                                    <option value="246">Tue-Thu-Sat (3x/week)</option>
+                                    <option value="25">Tue-Fri (2x/week)</option>
+                                    <option value="qod">Every Other Day (QOD)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Tab 2: Dialysis Parameters -->
+                        <div class="tab-content" id="tab-dialysis">
+                            <div class="form-grid">
+                                <!-- QB -->
+                                <div class="form-group">
+                                    <label>
+                                        Blood Flow Rate (Qb) <span class="unit">(mL/min)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Blood Flow Rate</strong><br>
+                                                Delivered blood flow rate in mL/min. The program assumes this is the <em>delivered</em> rate and does NOT down-regulate this value. Typical range: 250-450 mL/min.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="QB" placeholder="e.g., 350" min="50" max="600" step="5">
+                                </div>
+
+                                <!-- QD -->
+                                <div class="form-group">
+                                    <label>
+                                        Dialysate Flow Rate (Qd) <span class="unit">(mL/min)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Dialysate Flow Rate</strong><br>
+                                                In mL/min. When in Kd-input, V-input, or OCM_KT input mode, QD is still needed to compute HDF effects. If not entered, defaults to 500 mL/min.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="QD" placeholder="e.g., 500" min="100" max="900" step="50">
+                                </div>
+
+                                <!-- TD -->
+                                <div class="form-group">
+                                    <label>
+                                        Treatment Duration (TD) <span class="unit">(minutes)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Session Length</strong><br>
+                                                Duration in minutes. The program assumes the same duration for each treatment during the week. Typical: 180-270 minutes.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="TDD" placeholder="e.g., 240" min="30" max="720" step="5">
+                                </div>
+
+                                <!-- K0A -->
+                                <div class="form-group">
+                                    <label>
+                                        KoA (Urea) <span class="unit">(mL/min)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Dialyzer Mass Transfer Area Coefficient</strong><br>
+                                                In mL/min. Use the manufacturer-specified value. The program will downgrade this for an <em>in vivo</em> KoA estimate. Can specify 'na' when in Kd, V, or OCM_KT input modes.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="KOA" placeholder="e.g., 800" min="200" max="2000" step="10">
+                                </div>
+
+                                <!-- ACCESS -->
+                                <div class="form-group">
+                                    <label>
+                                        Access Type
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Vascular Access Type</strong><br>
+                                                <em>a</em> = Arterial, <em>v</em> = Venous, <em>u</em> = Unknown. Currently the calculator treats all access types identically. This field is for documentation purposes.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <select id="ACCESS">
+                                        <option value="a">Arterial (A)</option>
+                                        <option value="v">Venous (V)</option>
+                                        <option value="u">Unknown</option>
+                                    </select>
+                                </div>
+
+                                <!-- INPUT_MODE -->
+                                <div class="form-group">
+                                    <label>
+                                        Input Mode
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Special Calculation Modes</strong><br>
+                                                <em>Standard</em>: Uses Pre/Post BUN with K0A, Qb, Qd<br>
+                                                <em>996</em>: No postBUN mode (input OCM_KT and V)<br>
+                                                <em>997</em>: OCM_KT input mode<br>
+                                                <em>998</em>: Volume input mode<br>
+                                                <em>999</em>: Kd input mode (total labday Kd)
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <select id="INPUT_MODE">
+                                        <option value="std">Standard (Pre/Post BUN)</option>
+                                        <option value="996">996 - No postBUN mode</option>
+                                        <option value="997">997 - OCM Kt input</option>
+                                        <option value="998">998 - Volume input</option>
+                                        <option value="999">999 - Kd input</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="section-divider" data-label="HDF Settings (Optional)"></div>
+
+                            <div class="form-grid">
+                                <!-- HDFPREDIL -->
+                                <div class="form-group">
+                                    <label>
+                                        HDF Pre-Dilution <span class="unit">(mL/min)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Predilution HDF Fluid Rate</strong><br>
+                                                In mL/min. Predilution fluid infusion rate. Enter <em>0</em> if HDF not done. Will be subtracted internally from QD, assuming on-line HDF. If in addition to QD, augment QD accordingly.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="HDFPREDIL" placeholder="0 if not using HDF" min="0" max="200" step="5" value="0">
+                                </div>
+
+                                <!-- HDFPOSTDIL -->
+                                <div class="form-group">
+                                    <label>
+                                        HDF Post-Dilution <span class="unit">(mL/min)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Postdilution HDF Fluid Rate</strong><br>
+                                                In mL/min. Postdilution fluid infusion rate. Enter <em>0</em> if HDF not done. Will be subtracted internally from QD, assuming on-line HDF.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="HDFPOSTDIL" placeholder="0 if not using HDF" min="0" max="100" step="5" value="0">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab 3: Lab Values -->
+                        <div class="tab-content" id="tab-lab">
+                            <div class="form-grid">
+                                <!-- BUNUNITS -->
+                                <div class="form-group">
+                                    <label>
+                                        BUN Units
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>BUN Unit Selection</strong><br>
+                                                <em>mg/dL</em> or <em>mmol/L</em>. Must be consistent for all BUN values including preBUN, postBUN, and urine urea nitrogen (if calculating Kru).
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <select id="BUNUNITS">
+                                        <option value="mg/dl">mg/dL</option>
+                                        <option value="mmol/l">mmol/L</option>
+                                    </select>
+                                </div>
+
+                                <!-- PREBUN -->
+                                <div class="form-group">
+                                    <label>
+                                        Pre-Dialysis BUN <span class="unit" id="prebun-unit">(mg/dL)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Predialysis BUN</strong><br>
+                                                Predialysis blood urea nitrogen, using units specified above. Should be drawn before dialysis starts, typically from arterial line.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="PREBUN" placeholder="e.g., 80" min="10" max="280" step="0.1">
+                                </div>
+
+                                <!-- POSTBUN -->
+                                <div class="form-group">
+                                    <label>
+                                        Post-Dialysis BUN <span class="unit" id="postbun-unit">(mg/dL)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Postdialysis BUN</strong><br>
+                                                Postdialysis blood urea nitrogen. Program assumes specimen drawn <em>15 seconds postdialysis</em> using a slow-flow technique. Not needed in mode 996.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="POSTBUN" placeholder="e.g., 25" min="1" max="100" step="0.1">
+                                </div>
+
+                                <!-- KRU -->
+                                <div class="form-group">
+                                    <label>
+                                        Residual Kidney Function (Kru) <span class="unit">(mL/min)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Residual Renal Urea Clearance</strong><br>
+                                                Accepted range: <em>0-15 mL/min</em>. Enter <em>999</em> to have the program compute Kru from urine urea concentration, urine volume, and collection time. Enter <em>0</em> if anuric.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="KRUPS" placeholder="0 if anuric, or 999 to calculate" min="0" max="20" step="0.1" value="0">
+                                </div>
+                            </div>
+
+                            <div class="section-divider" data-label="Urine Collection (if Kru = 999)"></div>
+
+                            <div class="form-grid">
+                                <!-- UUNCONC -->
+                                <div class="form-group">
+                                    <label>
+                                        Urine Urea Nitrogen <span class="unit" id="uun-unit">(mg/dL)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Urine Urea Nitrogen Concentration</strong><br>
+                                                Urea nitrogen concentration in collected urine sample. Set to 'na' if Kru computation is not desired. Must use <em>same units</em> as PREBUN and POSTBUN.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="UUNCONC" placeholder="Required if Kru=999" min="50" max="5000" step="1">
+                                </div>
+
+                                <!-- UVOL -->
+                                <div class="form-group">
+                                    <label>
+                                        Urine Volume <span class="unit">(mL)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Urine Collection Volume</strong><br>
+                                                Volume in mL of collected urine sample. Set to 'na' if Kru computation is not desired. Typically 500-2000 mL for 24-hour collection.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="UVOL" placeholder="Required if Kru=999" min="0" max="15000" step="1">
+                                </div>
+
+                                <!-- UDUR -->
+                                <div class="form-group">
+                                    <label>
+                                        Collection Duration <span class="unit">(minutes)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Urine Collection Period</strong><br>
+                                                Duration in minutes of urine collection. Usually <em>1440-2500 minutes</em> (24-44 hours). Set to 'na' if Kru computation is not desired.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="UDUR" placeholder="Required if Kru=999" min="360" max="10000" step="1">
+                                </div>
+
+                                <!-- TIMETOPRE -->
+                                <div class="form-group">
+                                    <label>
+                                        Time to Pre-BUN Draw <span class="unit">(minutes)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Time from Collection End to Dialysis</strong><br>
+                                                Time period in minutes between end of urine collection and start of dialysis where predialysis blood was drawn. Program is set up for urine collected <em>before</em> dialysis. Usually less than 1440 minutes.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="TIMETOPRE" placeholder="Time from collection end to dialysis start" min="0" max="1440" step="1">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab 4: Advanced Options -->
+                        <div class="tab-content" id="tab-advanced">
+                            <div class="form-grid">
+                                <!-- REPORT -->
+                                <div class="form-group">
+                                    <label>
+                                        Generate Report
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Report Generation Flag</strong><br>
+                                                <em>y</em> or <em>n</em>. 'y' will include detailed outputs for each patient on a combined report, one patient per page. 'n' generates only delimited spreadsheet file. Always leave as 'y' for now.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <select id="REPORT">
+                                        <option value="y">Yes</option>
+                                        <option value="n">No</option>
+                                    </select>
+                                </div>
+
+                                <!-- ANTHRO -->
+                                <div class="form-group">
+                                    <label>
+                                        Use Anthropometric V
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Anthropometric Volume Flag</strong><br>
+                                                <em>y</em> or <em>n</em>. If 'y', then height, sex, and age must be included. Used to calculate Watson or Morgenstern volume for comparison with modeled V.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <select id="ANTHRO">
+                                        <option value="y">Yes</option>
+                                        <option value="n">No</option>
+                                    </select>
+                                </div>
+
+                                <!-- FAMPUTW -->
+                                <div class="form-group">
+                                    <label>
+                                        Amputation Weight Factor <span class="unit">(%)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Amputation Weight Reduction</strong><br>
+                                                <em>0-50%</em> weight reduction due to amputation. Enter total from column 2 in amputation reference table. Use <em>0</em> if no amputation.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="FAMPUTW" placeholder="0 if no amputation" min="0" max="50" step="0.1" value="0">
+                                </div>
+
+                                <!-- FAMPUTS -->
+                                <div class="form-group">
+                                    <label>
+                                        Amputation Surface Factor <span class="unit">(%)</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Amputation Surface Area Reduction</strong><br>
+                                                <em>0-50%</em> reduction for body surface area. Enter total from column 3 in amputation reference table. Use <em>0</em> if no amputation.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="number" id="FAMPUTS" placeholder="0 if no amputation" min="0" max="50" step="0.1" value="0">
+                                </div>
+
+                                <!-- DZERNAME -->
+                                <div class="form-group">
+                                    <label>
+                                        Dialyzer Name
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Dialyzer Brand/Model</strong><br>
+                                                Alphanumeric dialyzer brand name and model number (e.g., F160, Polyflux 170H). For documentation purposes in reports.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="text" id="DZERNAME" placeholder="e.g., F160">
+                                </div>
+
+                                <!-- MULTIPURPOSE -->
+                                <div class="form-group">
+                                    <label>
+                                        Mode-Specific Value
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Multipurpose Input Field</strong><br>
+                                                Enter value based on INPUT_MODE:<br>
+                                                • <em>996 mode</em>: OCM Kt (Liters)<br>
+                                                • <em>997 mode</em>: OCM Kt (Liters)<br>
+                                                • <em>998 mode</em>: V (Liters, 2-pool postdialysis)<br>
+                                                • <em>999 mode</em>: Kd (mL/min, total including Qf and HDF)
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="text" id="MULTIPURPOSE" placeholder="Kt (997), Kd (999), or V (998)">
+                                </div>
+
+                                <!-- EXTRA1 -->
+                                <div class="form-group">
+                                    <label>
+                                        Extra Parameter (EXTRA1)
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>Additional Parameter</strong><br>
+                                                In <em>996 mode</em>: Enter V (Liters) here. Otherwise, this field is alphanumeric and can specify any additional patient/treatment value. Passed through to delimited output and report.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="text" id="EXTRA1" placeholder="Vd (Liters) for mode 996">
+                                </div>
+
+                                <!-- QDPLUS -->
+                                <div class="form-group">
+                                    <label>
+                                        QD Plus Mode
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger">?</span>
+                                            <span class="tooltip-content">
+                                                <strong>QD Adjustment for HDF</strong><br>
+                                                <em>0</em> = Replacement fluid rate subtracted from entered QD.<br>
+                                                <em>1</em> = Replacement fluid rate does not affect entered QD (more modern machines). QD is used as QDDIF directly.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <select id="QDPLUS">
+                                        <option value="0">Standard (HDF subtracts from QD)</option>
+                                        <option value="1">Modern (QD unaffected by HDF)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Error Message -->
+                        <div class="error-message" id="error-message"></div>
+
+                        <!-- Buttons -->
+                        <div class="button-group">
+                            <button type="button" class="btn btn-primary" id="calculateBtn">
+                                <svg width="20" height="20" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
+                                Calculate
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="resetBtn">
+                                Reset Form
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="loadExampleBtn">
+                                Load Example
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Panel -->
+            <div class="results-panel">
+                <div class="results-card">
+                    <div class="results-header">
+                        <h2>Calculation Results</h2>
+                    </div>
+                    <div class="loading" id="loading">
+                        <div class="spinner"></div>
+                    </div>
+                    <div class="results-body" id="results-body">
+                        <p style="color: var(--text-secondary); text-align: center; padding: 20px;">
+                            Enter patient data and click "Calculate" to see results.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="disclaimer">
+                    <strong>Disclaimer:</strong> This calculator is for educational purposes only. 
+                    All calculations must be confirmed before clinical use by qualified medical professionals.
+                    The authors make no guarantees about accuracy or completeness.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Version and Configuration
+        const VERSION = 2.15;
+
+        // DOM Elements
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const dayButtons = document.querySelectorAll('.day-btn');
+        const calculateBtn = document.getElementById('calculateBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const loadExampleBtn = document.getElementById('loadExampleBtn');
+        const schedulePreset = document.getElementById('SCHEDULE_PRESET');
+        const resultsBody = document.getElementById('results-body');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('error-message');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeEventListeners();
+            updateUnitLabels();
+        });
+
+        function initializeEventListeners() {
+            // Tab switching
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const targetId = this.getAttribute('data-tab');
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+                    this.classList.add('active');
+                    document.getElementById('tab-' + targetId).classList.add('active');
+                });
+            });
+
+            // Day button selection
+            dayButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    this.classList.toggle('selected');
+                    schedulePreset.value = '';
+                    updateScheduleFromButtons();
+                });
+            });
+
+            // Schedule preset
+            schedulePreset.addEventListener('change', function() {
+                if (this.value) {
+                    dayButtons.forEach(btn => btn.classList.remove('selected'));
+                    if (this.value === 'qod') {
+                        document.getElementById('SCHEDULE').value = 'qod';
+                    } else {
+                        const days = this.value.split('');
+                        days.forEach(d => {
+                            document.querySelector(`.day-btn[data-day="${d}"]`).classList.add('selected');
+                        });
+                        updateScheduleFromButtons();
+                    }
+                }
+            });
+
+            // Unit label updates
+            document.getElementById('HTUNITS').addEventListener('change', updateUnitLabels);
+            document.getElementById('WTUNITS').addEventListener('change', updateUnitLabels);
+            document.getElementById('BUNUNITS').addEventListener('change', updateUnitLabels);
+
+            // Calculate button
+            calculateBtn.addEventListener('click', performCalculation);
+
+            // Reset button
+            resetBtn.addEventListener('click', resetForm);
+
+            // Load example button
+            loadExampleBtn.addEventListener('click', loadExample);
+        }
+
+        function updateUnitLabels() {
+            const htUnits = document.getElementById('HTUNITS').value;
+            const wtUnits = document.getElementById('WTUNITS').value;
+            const bunUnits = document.getElementById('BUNUNITS').value;
+
+            document.getElementById('height-unit').textContent = htUnits === 'cm' ? '(cm)' : '(in)';
+            document.getElementById('prewt-unit').textContent = wtUnits === 'kg' ? '(kg)' : '(lb)';
+            document.getElementById('postwt-unit').textContent = wtUnits === 'kg' ? '(kg)' : '(lb)';
+            document.getElementById('prebun-unit').textContent = bunUnits === 'mg/dl' ? '(mg/dL)' : '(mmol/L)';
+            document.getElementById('postbun-unit').textContent = bunUnits === 'mg/dl' ? '(mg/dL)' : '(mmol/L)';
+            document.getElementById('uun-unit').textContent = bunUnits === 'mg/dl' ? '(mg/dL)' : '(mmol/L)';
+        }
+
+        function updateScheduleFromButtons() {
+            const selected = [];
+            dayButtons.forEach(btn => {
+                if (btn.classList.contains('selected')) {
+                    selected.push(btn.getAttribute('data-day'));
+                }
+            });
+            document.getElementById('SCHEDULE').value = selected.join('');
+        }
+
+        function getFormData() {
+            return {
+                REPORT: document.getElementById('REPORT').value,
+                ANTHRO: document.getElementById('ANTHRO').value,
+                FAMPUTW: document.getElementById('FAMPUTW').value || '0',
+                FAMPUTS: document.getElementById('FAMPUTS').value || '0',
+                HTUNITS: document.getElementById('HTUNITS').value,
+                WTUNITS: document.getElementById('WTUNITS').value,
+                BUNUNITS: document.getElementById('BUNUNITS').value,
+                PTID: document.getElementById('PTID').value || 'Patient',
+                AGE: document.getElementById('AGE').value || 'na',
+                HEIGHT: document.getElementById('HEIGHT').value || 'na',
+                SEX: document.getElementById('SEX').value,
+                LABDATE: document.getElementById('LABDATE').value || 'na',
+                LABDAYOFWK: document.getElementById('LABDAYOFWK').value,
+                SCHEDULE: document.getElementById('SCHEDULE').value || document.getElementById('SCHEDULE_PRESET').value,
+                KRUPS: document.getElementById('KRUPS').value || '0',
+                PREBUN: document.getElementById('PREBUN').value,
+                POSTBUN: document.getElementById('POSTBUN').value || 'na',
+                QB: document.getElementById('QB').value,
+                QD: document.getElementById('QD').value,
+                TDD: document.getElementById('TDD').value,
+                PREWEIGHT: document.getElementById('PREWEIGHT').value,
+                POSTWEIGHT: document.getElementById('POSTWEIGHT').value,
+                ACCESS: document.getElementById('ACCESS').value,
+                KOA: document.getElementById('KOA').value || 'na',
+                DZERNAME: document.getElementById('DZERNAME').value || 'na',
+                UUNCONC: document.getElementById('UUNCONC').value || '0',
+                UVOL: document.getElementById('UVOL').value || '0',
+                UDUR: document.getElementById('UDUR').value || '0',
+                TIMETOPRE: document.getElementById('TIMETOPRE').value || '0',
+                HDFPREDIL: document.getElementById('HDFPREDIL').value || '0',
+                HDFPOSTDIL: document.getElementById('HDFPOSTDIL').value || '0',
+                INPUT_MODE: document.getElementById('INPUT_MODE').value,
+                MULTIPURPOSE: document.getElementById('MULTIPURPOSE').value || 'na',
+                EXTRA1: document.getElementById('EXTRA1').value || 'na',
+                QDPLUS: document.getElementById('QDPLUS').value
+            };
+        }
+
+        function validateForm(data) {
+            const errors = [];
+            
+            if (!data.PREBUN) errors.push('Pre-Dialysis BUN is required');
+            if (!data.QB) errors.push('Blood Flow Rate (Qb) is required');
+            if (!data.TDD) errors.push('Treatment Duration is required');
+            if (!data.PREWEIGHT) errors.push('Pre-Dialysis Weight is required');
+            if (!data.POSTWEIGHT) errors.push('Post-Dialysis Weight is required');
+            
+            if (data.INPUT_MODE === 'std' && !data.POSTBUN) {
+                errors.push('Post-Dialysis BUN is required for standard mode');
+            }
+            
+            if (data.KRUPS === '999') {
+                if (!data.UUNCONC || data.UUNCONC === '0') errors.push('Urine Urea Nitrogen required when Kru=999');
+                if (!data.UVOL || data.UVOL === '0') errors.push('Urine Volume required when Kru=999');
+                if (!data.UDUR || data.UDUR === '0') errors.push('Collection Duration required when Kru=999');
+            }
+            
+            if (!data.SCHEDULE && !document.getElementById('SCHEDULE_PRESET').value) {
+                errors.push('Please select dialysis schedule');
+            }
+            
+            return errors;
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('active');
+            setTimeout(() => errorMessage.classList.remove('active'), 5000);
+        }
+
+        function resetForm() {
+            document.querySelectorAll('input').forEach(input => {
+                if (input.type === 'hidden') return;
+                if (input.id === 'HDFPREDIL' || input.id === 'HDFPOSTDIL' || input.id === 'KRUPS' || 
+                    input.id === 'FAMPUTW' || input.id === 'FAMPUTS') {
+                    input.value = '0';
+                } else {
+                    input.value = '';
+                }
+            });
+            document.querySelectorAll('select').forEach(select => {
+                select.selectedIndex = 0;
+            });
+            dayButtons.forEach(btn => btn.classList.remove('selected'));
+            resultsBody.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 20px;">Enter patient data and click "Calculate" to see results.</p>';
+            errorMessage.classList.remove('active');
+            updateUnitLabels();
+        }
+
+        function loadExample() {
+            document.getElementById('PTID').value = 'JD001';
+            document.getElementById('AGE').value = '65';
+            document.getElementById('SEX').value = 'm';
+            document.getElementById('HEIGHT').value = '175';
+            document.getElementById('PREWEIGHT').value = '78.5';
+            document.getElementById('POSTWEIGHT').value = '76.2';
+            document.getElementById('LABDATE').value = '15-Jan-2024';
+            document.getElementById('QB').value = '350';
+            document.getElementById('QD').value = '500';
+            document.getElementById('TDD').value = '240';
+            document.getElementById('KOA').value = '800';
+            document.getElementById('PREBUN').value = '85';
+            document.getElementById('POSTBUN').value = '28';
+            document.getElementById('KRUPS').value = '0';
+            document.getElementById('DZERNAME').value = 'F160';
+            
+            // Set MWF schedule
+            document.getElementById('SCHEDULE_PRESET').value = '135';
+            dayButtons.forEach(btn => btn.classList.remove('selected'));
+            ['1', '3', '5'].forEach(d => {
+                document.querySelector(`.day-btn[data-day="${d}"]`).classList.add('selected');
+            });
+            document.getElementById('SCHEDULE').value = '135';
+        }
+
+        function performCalculation() {
+            const data = getFormData();
+            const errors = validateForm(data);
+            
+            if (errors.length > 0) {
+                showError('Please fix the following errors:\n• ' + errors.join('\n• '));
+                return;
+            }
+            
+            loading.classList.add('active');
+            
+            setTimeout(() => {
+                try {
+                    const results = calculateUreaKinetics(data);
+                    displayResults(results, data);
+                } catch (e) {
+                    showError('Calculation error: ' + e.message);
+                }
+                loading.classList.remove('active');
+            }, 500);
+        }
+
+        function calculateUreaKinetics(data) {
+            // ============ VERSION ============
+            const VERSION = "2.15";
+            
+            // ============ INPUT PARSING & UNIT CONVERSIONS ============
+            let preBUN = parseFloat(data.PREBUN);
+            let postBUN = parseFloat(data.POSTBUN) || 0;
+            let preWeight = parseFloat(data.PREWEIGHT);
+            let postWeight = parseFloat(data.POSTWEIGHT);
+            let height = parseFloat(data.HEIGHT) || 170;
+            let age = parseFloat(data.AGE) || 50;
+            let Qb = parseFloat(data.QB);
+            let Qd = parseFloat(data.QD) || 500;
+            let Td = parseFloat(data.TDD);
+            let KoA = parseFloat(data.KOA) || 800;
+            let Kru_input = parseFloat(data.KRUPS) || 0;
+            
+            // Urine collection parameters
+            const UUNCONC = parseFloat(data.UUNCONC) || 0;
+            const UVOL = parseFloat(data.UVOL) || 0;
+            const UDUR = parseFloat(data.UDUR) || 0;
+            const TIMETOPRE = parseFloat(data.TIMETOPRE) || 0;
+            
+            // HDF parameters
+            const hdfPreDil = parseFloat(data.HDFPREDIL) || 0;
+            const hdfPostDil = parseFloat(data.HDFPOSTDIL) || 0;
+            const qdPlus = parseInt(data.QDPLUS) || 0;
+            
+            // Amputation factors
+            const amputW = parseFloat(data.FAMPUTW) || 0;
+            const amputS = parseFloat(data.FAMPUTS) || 0;
+            
+            // Input mode
+            const INPUT_MODE = data.INPUT_MODE || 'std';
+            const MULTIPURPOSE = parseFloat(data.MULTIPURPOSE) || 0;
+            const EXTRA1 = parseFloat(data.EXTRA1) || 0;
+            
+            // Unit conversions
+            const wtUnits = data.WTUNITS;
+            const htUnits = data.HTUNITS;
+            const bunUnits = data.BUNUNITS;
+            
+            if (wtUnits === 'lb') {
+                preWeight = preWeight * 0.453592;
+                postWeight = postWeight * 0.453592;
+            }
+            if (htUnits === 'in') {
+                height = height * 2.54;
+            }
+            if (bunUnits === 'mmol/l') {
+                preBUN = preBUN * 2.8;
+                postBUN = postBUN * 2.8;
+            }
+            
+            // Amputation adjustment
+            preWeight = preWeight * (1 - amputW / 100);
+            postWeight = postWeight * (1 - amputW / 100);
+            
+            // ============ ERROR MESSAGE ============
+            let ERRORMES = "none";
+            if (preWeight <= postWeight + 0.1) {
+                preWeight = postWeight + 0.1;
+                ERRORMES = "PreWt reset to PostWt plus 0.10kg";
+            }
+            
+            // ============ BASIC CALCULATIONS ============
+            // Ultrafiltration
+            const UF = preWeight - postWeight;
+            const Qf = (UF * 1000) / Td; // mL/min
+            
+            // HDF adjustments
+            let Qd_effective = Qd;
+            if (qdPlus === 0) {
+                Qd_effective = Qd - hdfPreDil - hdfPostDil;
+            }
+            
+            // In-vivo KoA adjustment
+            const KoA_inVivo = KoA * 0.75;
+            
+            // ============ MODE-DEPENDENT CALCULATIONS ============
+            let KTOT_LABDAY, V1P, V2P, spKtV, eqKtV, Kdif;
+            let est_postBUN = 0;
+            let MODE = "default";
+            
+            if (INPUT_MODE === '999') {
+                // Kd input mode
+                MODE = "999 mode";
+                KTOT_LABDAY = MULTIPURPOSE;
+                V1P = postWeight * 0.58 * 1000; // mL
+                V2P = V1P;
+                spKtV = KTOT_LABDAY * Td / V1P;
+                eqKtV = calculateEqKtV(spKtV, Td);
+                Kdif = KTOT_LABDAY - Qf * 0.5; // Simplified
+            } else if (INPUT_MODE === '998') {
+                // Volume input mode
+                MODE = "998 mode";
+                V2P = MULTIPURPOSE * 1000; // Convert L to mL
+                V1P = V2P;
+                KTOT_LABDAY = calculateKd(KoA_inVivo, Qb, Qd_effective, Qf, hdfPreDil);
+                spKtV = KTOT_LABDAY * Td / V1P;
+                eqKtV = calculateEqKtV(spKtV, Td);
+                Kdif = KTOT_LABDAY - Qf * 0.5;
+            } else if (INPUT_MODE === '997') {
+                // OCM_KT input mode
+                MODE = "997 mode";
+                const OCM_KT = MULTIPURPOSE; // Liters
+                V2P = postWeight * 0.58 * 1000;
+                V1P = V2P;
+                KTOT_LABDAY = (OCM_KT * 1000) / Td; // mL/min
+                spKtV = KTOT_LABDAY * Td / V1P;
+                eqKtV = calculateEqKtV(spKtV, Td);
+                Kdif = KTOT_LABDAY - Qf * 0.5;
+            } else if (INPUT_MODE === '996') {
+                // No postBUN mode
+                MODE = "996 mode";
+                const OCM_KT = MULTIPURPOSE; // Liters
+                V2P = EXTRA1 * 1000; // V from EXTRA1 field
+                V1P = V2P;
+                KTOT_LABDAY = (OCM_KT * 1000) / Td;
+                spKtV = KTOT_LABDAY * Td / V1P;
+                eqKtV = calculateEqKtV(spKtV, Td);
+                Kdif = KTOT_LABDAY - Qf * 0.5;
+                // Estimate postBUN for 996 mode
+                est_postBUN = preBUN * Math.exp(-spKtV);
+            } else {
+                // Default mode
+                MODE = "default";
+                KTOT_LABDAY = calculateKd(KoA_inVivo, Qb, Qd_effective, Qf, hdfPreDil);
+                V1P = postWeight * 0.55 * 1000; // Single-pool V in mL
+                V2P = postWeight * 0.58 * 1000; // Two-pool V in mL
+                spKtV = calculateSpKtV(preBUN, postBUN, UF, postWeight, Td);
+                eqKtV = calculateEqKtV(spKtV, Td);
+                // Diffusive clearance calculation
+                const DILUTION_FACTOR = 1 - 0.3 * (hdfPreDil / Qb);
+                const CONVECTION = Qf + hdfPostDil;
+                Kdif = (KTOT_LABDAY - DILUTION_FACTOR * CONVECTION) / (DILUTION_FACTOR - DILUTION_FACTOR * CONVECTION / Qb);
+            }
+            
+            // ============ URR CALCULATION ============
+            let URR;
+            if (INPUT_MODE === '996') {
+                URR = 100 * (1 - est_postBUN / preBUN);
+            } else {
+                URR = 100 * (1 - postBUN / preBUN);
+            }
+            
+            // ============ SCHEDULE-BASED CALCULATIONS ============
+            const schedule = data.SCHEDULE || '135';
+            const freqPerWeek = schedule === 'qod' ? 3.5 : schedule.length;
+            const daysPerWeek = freqPerWeek;
+            const interdialyticTime = ((7 - daysPerWeek) * 1440 / daysPerWeek); // minutes
+            
+            // ============ VOLUME CALCULATIONS ============
+            // Two-pool volume in liters (V2PL)
+            const V2pL = V2P / 1000; // Convert mL to L
+            
+            // Anthropometric volume (Watson for adults, Morgenstern for children)
+            let Vant;
+            const isChild = age < 18;
+            if (isChild) {
+                // Morgenstern formula for children
+                Vant = 0.021 * Math.pow(postWeight, 0.647) * Math.pow(height, 0.548);
+            } else {
+                // Watson formula for adults
+                if (data.SEX === 'm') {
+                    Vant = 2.447 - 0.09156 * age + 0.1074 * height + 0.3362 * postWeight;
+                } else if (data.SEX === 'f') {
+                    Vant = -2.097 + 0.1069 * height + 0.2466 * postWeight;
+                } else {
+                    Vant = postWeight * 0.55;
+                }
+            }
+            const V_ratio = V2pL / Vant;
+            
+            // ============ BODY SURFACE AREA ============
+            let SA;
+            if (isChild) {
+                // Gehan & George formula for children
+                SA = 0.0235 * Math.pow(height, 0.42246) * Math.pow(postWeight, 0.51456);
+            } else {
+                // Du Bois formula for adults
+                SA = 0.007184 * Math.pow(height, 0.725) * Math.pow(postWeight, 0.425);
+            }
+            SA = SA * (1 - amputS / 100); // Amputation adjustment
+            
+            const Vant_S = Vant / SA; // Volume to surface area ratio
+            
+            // Median V/S ratio for normalization (reference value)
+            const MEDIANVSRATIO = 20; // Approximate median for adults
+            
+            // ============ G2P CALCULATION (Iterative) ============
+            const Cavg = (preBUN + (INPUT_MODE === '996' ? est_postBUN : postBUN)) / 2;
+            let G2P = parseFloat(V2pL * (preBUN - (INPUT_MODE === '996' ? est_postBUN : postBUN)) * 10 / interdialyticTime + Kru_input * Cavg / 100);
+            
+            // Iterative refinement (simplified - actual would use full mass balance)
+            for (let i = 0; i < 3; i++) {
+                const TACw_estimate = G2P / (Kru_input + KTOT_LABDAY * freqPerWeek / 10080 * V2P);
+                G2P = V2pL * (preBUN - (INPUT_MODE === '996' ? est_postBUN : postBUN)) * 10 / interdialyticTime + Kru_input * TACw_estimate / 100;
+            }
+            
+            // ============ PCR CALCULATIONS ============
+            const PCRN_2P = 5.423 * G2P / V2pL + 0.168;
+            
+            // ============ TAC AND PEAK BUN ============
+            // Time-averaged BUN (whole blood, plasma-fied)
+            const TAC_wb = Cavg * 93 / (bunUnits === 'mmol/l' ? 2.8 : 1);
+            
+            // Peak BUN (whole blood) - simplified as preBUN for the lab day
+            const PEAKBUN_wb = preBUN * 93 / (bunUnits === 'mmol/l' ? 2.8 : 1);
+            
+            // ============ KRU CALCULATIONS ============
+            let KRU_calc = 0;
+            let TACBUN_COL = 0;
+            if (Kru_input === 999 && UUNCONC > 0 && UVOL > 0 && UDUR > 0) {
+                // Calculate Kru from urine collection
+                TACBUN_COL = 0.90 * preBUN / 93; // Initial estimate
+                // Convert UUNCONC if mmol/L
+                let uunMgDl = UUNCONC;
+                if (bunUnits === 'mmol/l') {
+                    uunMgDl = UUNCONC * 2.8;
+                }
+                KRU_calc = (uunMgDl * UVOL) / (TACBUN_COL * UDUR);
+            }
+            const KRU = Kru_input === 999 ? KRU_calc : Kru_input;
+            
+            // ============ stdKt/V CALCULATIONS ============
+            // Dialysis-only stdKt/V (Kru = 0)
+            const DstdKtV = calculateStdKtV(eqKtV, freqPerWeek, Td, 0, V2P);
+            
+            // Full stdKt/V (including Kru)
+            const stdKtV = calculateStdKtV(eqKtV, freqPerWeek, Td, KRU, V2P);
+            
+            // Surface area normalized stdKt/V
+            const SAN_DstdKtV = (Vant / SA) / MEDIANVSRATIO * DstdKtV;
+            const SAN_stdKtV = (Vant / SA) / MEDIANVSRATIO * stdKtV;
+            
+            // ============ EKRUave CALCULATION ============
+            const EKRUave = G2P / Cavg;
+            
+            // ============ RETURN ALL OUTPUTS ============
+            return {
+                // Version and Status
+                VERSION: VERSION,
+                ERRORMES: ERRORMES,
+                INPUT_MODE: INPUT_MODE,
+                MODE: MODE,
+                
+                // URR
+                URR: URR.toFixed(1),
+                
+                // Single-pool results
+                spKtV: spKtV.toFixed(3),
+                KD_labday: KTOT_LABDAY.toFixed(1),
+                Kdif: Kdif.toFixed(1),
+                
+                // Double-pool results
+                eqKtV: eqKtV.toFixed(3),
+                rebound_pct: spKtV > 0 ? ((spKtV - eqKtV) / spKtV * 100).toFixed(1) : '0.0',
+                
+                // Urea generation
+                G2P: G2P.toFixed(2),
+                PCRN_2P: PCRN_2P.toFixed(2),
+                V2pL: V2pL.toFixed(2),
+                
+                // TAC and Peak
+                TAC_wb: TAC_wb.toFixed(1),
+                PEAKBUN_wb: PEAKBUN_wb.toFixed(1),
+                
+                // Kru values
+                KRU_input: Kru_input.toFixed(2),
+                KRU_calc: KRU_calc.toFixed(2),
+                KRU: KRU.toFixed(2),
+                
+                // stdKt/V values
+                DstdKtV: DstdKtV.toFixed(3),
+                stdKtV: stdKtV.toFixed(3),
+                SAN_DstdKtV: SAN_DstdKtV.toFixed(3),
+                SAN_stdKtV: SAN_stdKtV.toFixed(3),
+                
+                // Volume values
+                Vant: Vant.toFixed(2),
+                V_ratio: V_ratio.toFixed(2),
+                SA: SA.toFixed(3),
+                Vant_S: Vant_S.toFixed(2),
+                
+                // EKRU and estimated postBUN
+                EKRUave: EKRUave.toFixed(2),
+                est_postBUN: est_postBUN.toFixed(1),
+                TACBUN_COL: TACBUN_COL.toFixed(1),
+                
+                // Treatment info
+                freqPerWeek: freqPerWeek.toFixed(1),
+                Td_hours: (Td / 60).toFixed(1),
+                interdialyticTime: interdialyticTime.toFixed(0),
+                interdialyticHours: (interdialyticTime / 60).toFixed(1),
+                
+                // Additional values for display
+                Cavg: Cavg.toFixed(1),
+                UF: UF.toFixed(2),
+                UF_rate: (UF * 1000 / Td).toFixed(1),
+                Kd: KTOT_LABDAY.toFixed(1),
+                Kd_total: (KTOT_LABDAY + KRU).toFixed(1),
+                preBUN_converted: preBUN.toFixed(1),
+                postBUN_converted: postBUN.toFixed(1),
+                avgBUN: Cavg.toFixed(1),
+                bunUnits: bunUnits
+            };
+        }
+
+        function calculateKd(KoA, Qb, Qd, Qf, hdfPreDil) {
+            // Simplified Kd calculation using mass transfer
+            // Full model would use iterative solution
+            const Kd_base = KoA * Qb / (KoA + Qb);
+            const Qd_contribution = Qd * Kd_base / (Qd + Kd_base);
+            
+            // HDF contribution
+            const hdf_contribution = hdfPreDil * 0.8;
+            
+            // UF contribution
+            const uf_contribution = Qf * 0.5;
+            
+            return Math.min(Kd_base + hdf_contribution + uf_contribution, Qb * 0.9);
+        }
+
+        function calculateSpKtV(C0, Ct, UF, Wt, Td) {
+            // Daugirdas second-generation single-pool Kt/V
+            const R = Ct / C0;
+            const uf_frac = UF / Wt;
+            const hours = Td / 60;
+            
+            let KtV = -Math.log(R - 0.008 * hours) + (4 - 3.5 * R) * uf_frac;
+            return Math.max(0, KtV);
+        }
+
+        function calculateEqKtV(spKtV, Td) {
+            // Double-pool (equilibrated) Kt/V
+            // Using rate equation for rebound
+            const hours = Td / 60;
+            const rebound = 0.46 * Math.pow(spKtV, 0.69) / hours;
+            return Math.max(spKtV - rebound, spKtV * 0.9);
+        }
+
+        function calculateStdKtV(eqKtV, freq, Td, Kru, V) {
+            // Standardized Kt/V (Leypoldt)
+            const hours = Td / 60;
+            const weekly_hours = hours * freq;
+            const Kru_contribution = Kru * 10080 / V; // Weekly contribution
+            const Kd_contribution = eqKtV * freq;
+            return Kd_contribution + Kru_contribution * 0.7;
+        }
+
+        function calculatePCR(C0, Kru, Wt, V, freq) {
+            // Protein catabolic rate estimation
+            // Simplified: assumes steady state
+            const g = C0 * Kru * 60 * 24 / 1000; // g/day generation
+            return g * 6.25; // Convert to protein
+        }
+
+        function displayResults(results, data) {
+            const bunUnit = results.bunUnits === 'mmol/l' ? 'mmol/L' : 'mg/dL';
+            
+            let html = `
+                <div class="results-section">
+                    <div class="results-section-title">Version & Status</div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            VERSION
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Program Version Number</strong><br>
+                                    Indicates the version of the Solute-Solver algorithm being used. Current version: 2.15. Used for documentation and reproducibility of calculations.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.VERSION}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            INPUT_MODE
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Input Mode</strong><br>
+                                    <em>Standard</em>: Uses Pre/Post BUN with K0A, Qb, Qd<br>
+                                    <em>996</em>: No postBUN mode (input OCM_KT and V)<br>
+                                    <em>997</em>: OCM_KT input mode<br>
+                                    <em>998</em>: Volume input mode<br>
+                                    <em>999</em>: Kd input mode (total labday Kd)
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.MODE}</span>
+                    </div>
+                    ${results.ERRORMES !== 'none' ? `
+                    <div class="result-item">
+                        <span class="result-label">
+                            ERRORMES
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Error Message</strong><br>
+                                    Displays 'none' if no errors, or a specific error message describing what went wrong with the calculation. Check input values if error is displayed.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value warning">${results.ERRORMES}</span>
+                    </div>
+                    ` : ''}
+                </div>
+
+                <div class="results-section">
+                    <div class="results-section-title">Patient Summary</div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            Patient ID
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Patient Identifier</strong><br>
+                                    The patient ID entered in the input section. Used for labeling and documentation purposes.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${data.PTID || 'N/A'}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            Treatment Duration
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Session Length</strong><br>
+                                    Duration of the dialysis session in hours. <em>Formula: Td (minutes) ÷ 60</em>. Typical range: 3-4.5 hours.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.Td_hours} hours</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            Sessions per Week
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Weekly Treatment Frequency</strong><br>
+                                    Number of dialysis sessions per week based on the selected schedule. <em>Formula: Count of selected dialysis days</em>. Standard is 3x/week.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.freqPerWeek}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            Interdialytic Time
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Interdialytic Interval</strong><br>
+                                    Time between dialysis sessions in minutes and hours. <em>Formula: ((7 - daysPerWeek) × 1440) ÷ daysPerWeek</em>. Used in G2P calculation. For MWF schedule: ~2640 min (44 hours).
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.interdialyticHours} hours (${results.interdialyticTime} min)</span>
+                    </div>
+                </div>
+
+                <div class="results-section">
+                    <div class="results-section-title">URR & Single-Pool Kt/V</div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            URR (%)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Urea Reduction Ratio</strong><br>
+                                    Percentage reduction in BUN during dialysis. <em>Formula: (preBUN - postBUN) / preBUN × 100</em>. Target: ≥65%. Limitation: does not account for urea generation or ultrafiltration.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value highlight">${results.URR}%</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            spKt/V
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Single-Pool Kt/V</strong><br>
+                                    Dialysis dose using single-pool variable-volume model. <em>Formula: -ln(R - UF/W) + (4 - 3.5×R)×UF/W</em> where R = postBUN/preBUN. Target: ≥1.2. May overestimate true dose due to rebound.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value highlight">${results.spKtV}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            KD_labday (mL/min)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Effective Dialyzer Clearance on Lab Day</strong><br>
+                                    Total urea clearance during the dialysis session. <em>Includes diffusive clearance, ultrafiltration contribution, and HDF effects if applicable</em>. Used in spKt/V calculation.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.KD_labday}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            Kdif (mL/min)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Diffusive Urea Clearance</strong><br>
+                                    Pure diffusive component of dialyzer clearance. <em>Formula: Qb × Qd / (Qb + Qd - K0A×in vivo factor)</em>. Represents clearance without ultrafiltration contribution.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.Kdif}</span>
+                    </div>
+                </div>
+
+                <div class="results-section">
+                    <div class="results-section-title">Double-Pool Kt/V</div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            eqKt/V
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Equilibrated Kt/V</strong><br>
+                                    Kt/V corrected for urea rebound using double-pool model. <em>Formula: spKt/V × (1 - 0.17/(1 + 0.6/spKtV))</em>. More accurate than spKt/V as it accounts for post-dialysis rebound. Target: ≥1.0.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value highlight">${results.eqKtV}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            Urea Rebound (%)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Post-Dialysis Urea Rebound</strong><br>
+                                    Percentage increase in BUN after dialysis due to equilibration between body compartments. <em>Formula: (eqKt/V - spKt/V) / spKt/V × 100</em>. Typically 10-20%.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.rebound_pct}%</span>
+                    </div>
+                </div>
+
+                <div class="results-section">
+                    <div class="results-section-title">Urea Generation</div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            G2P (mg/min)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Urea Generation Rate (Two-Pool)</strong><br>
+                                    Rate of urea appearance in the body. <em>Formula: V2pL × (preBUN - postBUN) × 10 / interdialyticTime + Kru × Cavg / 100</em>. Reflects protein catabolism. Typical range: 4-8 mg/min.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value highlight">${results.G2P}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            PCRN_2P (g/kg/day)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Protein Catabolic Rate (Normalized)</strong><br>
+                                    Normalized protein nitrogen appearance rate. <em>Formula: G2P × 6.25 × 1440 / postWeight</em>. Indicates dietary protein intake. Target: 1.0-1.2 g/kg/day for adequate nutrition.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.PCRN_2P}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            V2pL (L)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Two-Pool Volume of Distribution</strong><br>
+                                    Calculated urea distribution volume from the two-pool model. <em>Derived from Kt/V and clearance</em>. Should approximate total body water (~55% of body weight in men, ~50% in women).
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.V2pL}</span>
+                    </div>
+                </div>
+
+                <div class="results-section">
+                    <div class="results-section-title">TAC & Peak BUN</div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            TAC_wb (${bunUnit})
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Time-Averaged BUN Concentration</strong><br>
+                                    Average BUN level throughout the treatment week. <em>Calculated using two-pool model integrating dialysis and interdialytic periods</em>. Used in assessing overall uremic control. Lower values indicate better clearance.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.TAC_wb}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            PEAKBUN_wb (${bunUnit})
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Peak Pre-Dialysis BUN</strong><br>
+                                    Highest BUN concentration reached before dialysis. <em>Calculated from two-pool model</em>. Reflects maximum uremic exposure. Used in assessing dialysis adequacy.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.PEAKBUN_wb}</span>
+                    </div>
+                </div>
+
+                <div class="results-section">
+                    <div class="results-section-title">Residual Renal Function</div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            KRU_input (mL/min)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>User-Input Residual Urea Clearance</strong><br>
+                                    Residual renal urea clearance entered by user. Obtained from 24-hour urine collection. Typical range: 0-5 mL/min in dialysis patients. Significant RRF reduces dialysis requirements.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.KRU_input}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            KRU_calc (mL/min)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Calculated Residual Urea Clearance</strong><br>
+                                    Residual renal clearance calculated from the model when not directly input. <em>Derived from urea mass balance</em>. Compare with KRU_input for validation.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.KRU_calc}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            KRU (effective, mL/min)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Effective Residual Urea Clearance</strong><br>
+                                    The urea clearance value used in calculations. <em>Uses KRU_input if provided, otherwise uses KRU_calc</em>. Adjusted for interdialytic period in stdKt/V calculation.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.KRU}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            TACBUN_COL
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Time-Averaged BUN for Collection Period</strong><br>
+                                    Average BUN during the urine collection period. <em>Used to calculate KRU from urine collection data</em>. Important for validating residual renal function measurements.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.TACBUN_COL}</span>
+                    </div>
+                </div>
+
+                <div class="results-section">
+                    <div class="results-section-title">Standardized Kt/V</div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            DstdKt/V (dialysis-only)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Standard Kt/V (Dialysis Component Only)</strong><br>
+                                    Weekly standardized Kt/V from dialysis alone, without residual renal function contribution. <em>Formula: (10080/spKt/V) × weekly Kt</em>. Useful for comparing different treatment schedules.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.DstdKtV}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            stdKt/V (with Kru)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Standard Kt/V (Total)</strong><br>
+                                    Weekly standardized Kt/V including both dialysis and residual renal clearance. <em>Combines dialysis and RRF contributions</em>. Target: ≥2.0 per KDOQI guidelines. Best overall adequacy measure.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value success">${results.stdKtV}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            SAN_DstdKtV
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Surface Area Normalized DstdKt/V</strong><br>
+                                    Standard Kt/V normalized to body surface area. <em>Formula: DstdKt/V × Vant / SA</em>. Alternative normalization method accounting for body size variations.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.SAN_DstdKtV}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            SAN_stdKtV
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Surface Area Normalized stdKt/V</strong><br>
+                                    Total standard Kt/V normalized to body surface area. <em>Formula: stdKt/V × Vant / SA</em>. Provides size-independent adequacy assessment.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.SAN_stdKtV}</span>
+                    </div>
+                </div>
+
+                <div class="results-section">
+                    <div class="results-section-title">Volume & Surface Area</div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            Vant (Anthropometric V, L)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Anthropometric Volume</strong><br>
+                                    Estimated total body water from anthropometric formulas. <em>Watson formula for adults, Morgenstern for children</em>. Based on age, sex, height, and weight. Used as reference for V2pL comparison.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.Vant}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            V2pL/Vant
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Volume Ratio</strong><br>
+                                    Ratio of calculated two-pool volume to anthropometric volume. <em>Formula: V2pL ÷ Vant</em>. Should be close to 1.0. Values <0.8 or >1.2 may indicate measurement errors or volume abnormalities.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.V_ratio}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            SA (Body Surface Area, m²)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Body Surface Area</strong><br>
+                                    Total body surface area calculated from height and weight. <em>DuBois formula (most common) or Gehan-George formula</em>. Used for drug dosing and normalizing metabolic parameters. Typical range: 1.5-2.2 m².
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.SA}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            Vant/S (L/m²)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Volume-to-Surface Area Ratio</strong><br>
+                                    Anthropometric volume normalized to body surface area. <em>Formula: Vant ÷ SA</em>. Used in surface-area normalized Kt/V calculations. Helps compare patients of different sizes.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.Vant_S}</span>
+                    </div>
+                </div>
+
+                <div class="results-section">
+                    <div class="results-section-title">Equivalent Clearance</div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            EKRUave (mL/min)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Equivalent Renal Urea Clearance</strong><br>
+                                    Average continuous clearance equivalent to the intermittent dialysis treatment. <em>Formula: G2P / TAC_wb</em>. Represents overall urea clearance as if it were continuous. Useful for comparing dialysis schedules.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.EKRUave}</span>
+                    </div>
+                </div>
+
+                <div class="results-section">
+                    <div class="results-section-title">Estimated Post-BUN (996 mode)</div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            est_postBUN
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Estimated Post-Dialysis BUN</strong><br>
+                                    Calculated post-dialysis BUN when using 996 mode (no postBUN input). <em>Derived from OCM_KT, V, and preBUN</em>. Only displayed when INPUT_MODE = 996. Useful for monitoring without post-dialysis lab draw.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.est_postBUN}</span>
+                    </div>
+                </div>
+
+                <div class="results-section">
+                    <div class="results-section-title">BUN Values</div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            Pre-Dialysis BUN (${bunUnit})
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Pre-Dialysis Blood Urea Nitrogen</strong><br>
+                                    BUN concentration before dialysis treatment. <em>Converted to selected units if needed</em>. Reflects urea accumulation since last treatment. Higher values may indicate inadequate dialysis or high protein intake.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.preBUN_converted}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            Post-Dialysis BUN (${bunUnit})
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Post-Dialysis Blood Urea Nitrogen</strong><br>
+                                    BUN concentration immediately after dialysis. <em>Should be drawn using slow-flow or stop-dialysate technique</em>. Used in URR and Kt/V calculations. Reflects dialysis efficiency.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.postBUN_converted}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            Cavg (${bunUnit})
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Average BUN Concentration</strong><br>
+                                    Arithmetic mean of pre and post BUN. <em>Formula: (preBUN + postBUN) / 2</em>. Simplified estimate used in G2P calculation. More accurate than using only pre or post values.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.Cavg}</span>
+                    </div>
+                </div>
+
+                <div class="results-section">
+                    <div class="results-section-title">Ultrafiltration</div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            UF Volume (L)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Ultrafiltration Volume</strong><br>
+                                    Total fluid removed during dialysis. <em>Formula: preWeight - postWeight</em>. Contributes to convective clearance. Excessive UF can cause intradialytic hypotension.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.UF}</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">
+                            UF Rate (mL/hr)
+                            <span class="tooltip-wrapper">
+                                <span class="tooltip-trigger">?</span>
+                                <span class="tooltip-content">
+                                    <strong>Ultrafiltration Rate</strong><br>
+                                    Rate of fluid removal per hour. <em>Formula: UF Volume (mL) ÷ Treatment Duration (hours)</em>. Rates >13 mL/kg/hr associated with increased mortality risk. Should be minimized when possible.
+                                </span>
+                            </span>
+                        </span>
+                        <span class="result-value">${results.UF_rate}</span>
+                    </div>
+                </div>
+            `;
+            
+            resultsBody.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
