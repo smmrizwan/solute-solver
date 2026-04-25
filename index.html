@@ -1154,7 +1154,8 @@
             // Urea generation rate (G) - iterative estimation
             // G = (V * (Cpre - Cpost)) / T + Kru * Cavg
             const Cavg = (PREBUN + POSTBUN) / 2;
-            const G2p = (V2pL * (PREBUN - POSTBUN) / TDD * 1000 + KRUPS * Cavg).toFixed(2);
+            const interdialyticTime = (WEEKLENGTH - TDD * NDAYS) / NDAYS;
+            const G2p = (V2pL * (PREBUN - POSTBUN) * 10 / interdialyticTime + KRUPS * Cavg / 100).toFixed(2);
 
             // nPCR (2-pool)
             const PCRn2p = (G2p * 0.154 + 0.17).toFixed(2);
@@ -1199,7 +1200,6 @@
 
             // TAC (Time-Averaged Concentration) - whole body approximation
             // Using simplified trapezoidal integration over the week
-            const interdialyticTime = (WEEKLENGTH - TDD * NDAYS) / NDAYS; // minutes between sessions
             const TACwb = (0.93 * (PREBUN * 0.3 + POSTBUN * 0.7 * (interdialyticTime / (TDD + interdialyticTime)))).toFixed(1);
 
             // Peak BUN (whole body) - approximated from pre-dialysis BUN
