@@ -1410,7 +1410,8 @@
         </div>
     </div>
 
-    <script>
+    <script src="engine.js"></script>
+<script>
         // Version and Configuration
         const VERSION = 2.15;
 
@@ -1646,314 +1647,178 @@
             }, 500);
         }
 
+
+
         function calculateUreaKinetics(data) {
-            // ============ VERSION ============
-            const VERSION = "2.15";
+            let schedule = data.SCHEDULE || '135';
             
-            // ============ INPUT PARSING & UNIT CONVERSIONS ============
-            let preBUN = parseFloat(data.PREBUN);
-            let postBUN = parseFloat(data.POSTBUN) || 0;
-            let preWeight = parseFloat(data.PREWEIGHT);
-            let postWeight = parseFloat(data.POSTWEIGHT);
-            let height = parseFloat(data.HEIGHT) || 170;
-            let age = parseFloat(data.AGE) || 50;
-            let Qb = parseFloat(data.QB);
-            let Qd = parseFloat(data.QD) || 500;
-            let Td = parseFloat(data.TDD);
-            let KoA = parseFloat(data.KOA) || 800;
-            let Kru_input = parseFloat(data.KRUPS) || 0;
+            // To calculate interdialytic time, we need freq
+            // Z uses 135 for 3x, 1357 for 4x etc.
+            let freq = 3;
+            if (schedule === '1') freq = 1;
+            else if (schedule === '14') freq = 2;
+            else if (schedule === '135') freq = 3;
+            else if (schedule === '1357') freq = 4;
+            else if (schedule === '12345') freq = 5;
+            else if (schedule === '123456') freq = 6;
+            else if (schedule === '1234567') freq = 7;
             
-            // Urine collection parameters
-            const UUNCONC = parseFloat(data.UUNCONC) || 0;
-            const UVOL = parseFloat(data.UVOL) || 0;
-            const UDUR = parseFloat(data.UDUR) || 0;
-            const TIMETOPRE = parseFloat(data.TIMETOPRE) || 0;
+            const ptid = data.PTID || 'Pt001';
+            const kr_input = data.KRUPS || 0;
+            const prebun = data.PREBUN || 85;
+            const postbun = data.POSTBUN || 28;
+            const qb = data.QB || 400;
+            const qd = data.QD || 500;
+            const tdd = data.TDD || 240;
+            const prewt = data.PREWEIGHT || 70;
+            const postwt = data.POSTWEIGHT || 70;
+            const koa = data.KOA || 1000;
+
+            const uvol = data.UVOL || 'na';
+            const udur = data.UDUR || 'na';
+            const ubun = data.UUNCONC || 'na';
             
-            // HDF parameters
-            const hdfPreDil = parseFloat(data.HDFPREDIL) || 0;
-            const hdfPostDil = parseFloat(data.HDFPOSTDIL) || 0;
-            const qdPlus = parseInt(data.QDPLUS) || 0;
+            const height = data.HEIGHT || 'na';
+            const age = data.AGE || 'na';
+            const sex = data.SEX || 'm';
+            const anthro = data.ANTHRO || 'n';
             
-            // Amputation factors
-            const amputW = parseFloat(data.FAMPUTW) || 0;
-            const amputS = parseFloat(data.FAMPUTS) || 0;
+            const wtUnit = data.WTUNITS || 'kg';
+            const htUnit = data.HTUNITS || 'cm';
+            const bunUnit = data.BUNUNITS || 'mg/dL';
             
-            // Input mode
-            const INPUT_MODE = data.INPUT_MODE || 'std';
-            const MULTIPURPOSE = parseFloat(data.MULTIPURPOSE) || 0;
-            const EXTRA1 = parseFloat(data.EXTRA1) || 0;
+            let inputMode = data.INPUT_MODE || '0';
+
+            const row = `y,${anthro},0,0,${htUnit},${wtUnit},${bunUnit},${ptid},${age},${height},${sex},na,1,${schedule},${kr_input},${prebun},${postbun},${qb},${qd},${tdd},${prewt},${postwt},a,${koa},dzername,${ubun},${uvol},${udur},na,0,0,${inputMode},na,extra1,0`;
+            const header = "REPORT,ANTHRO,FAMPUTW,FAMPUTS,HTUNITS,WTUNITS,BUNUNITS,PTID,AGE,HEIGHT,SEX,LABDATE,LABDAYOFWK,SCHEDULE,KRUPS,PREBUN,POSTBUN,QB,QD,TDD,PREWEIGHT,POSTWEIGHT,ACCESS,KoA,DZERNAME,UUNCONC,UVOL,UDUR,TIMETOPRE,HDFPREDIL,HDFPOSTDIL,MODE,OCMKT-V-KD,EXTRA1,QDPLUS";
             
-            // Unit conversions
-            const wtUnits = data.WTUNITS;
-            const htUnits = data.HTUNITS;
-            const bunUnits = data.BUNUNITS;
-            
-            if (wtUnits === 'lb') {
-                preWeight = preWeight * 0.453592;
-                postWeight = postWeight * 0.453592;
-            }
-            if (htUnits === 'in') {
-                height = height * 2.54;
-            }
-            if (bunUnits === 'mmol/l') {
-                preBUN = preBUN * 2.8;
-                postBUN = postBUN * 2.8;
+            let dataEl = document.getElementById('DATA');
+            if(!dataEl) {
+                dataEl = document.createElement('textarea');
+                dataEl.id = 'DATA';
+                dataEl.style.display = 'none';
+                document.body.appendChild(dataEl);
             }
             
-            // Amputation adjustment
-            preWeight = preWeight * (1 - amputW / 100);
-            postWeight = postWeight * (1 - amputW / 100);
-            
-            // ============ ERROR MESSAGE ============
-            let ERRORMES = "none";
-            if (preWeight <= postWeight + 0.1) {
-                preWeight = postWeight + 0.1;
-                ERRORMES = "PreWt reset to PostWt plus 0.10kg";
+            let alertEl = document.getElementById('ALERTNO');
+            if(!alertEl) {
+                alertEl = document.createElement('input');
+                alertEl.id = 'ALERTNO';
+                alertEl.type = 'hidden';
+                document.body.appendChild(alertEl);
             }
             
-            // ============ BASIC CALCULATIONS ============
-            // Ultrafiltration
-            const UF = preWeight - postWeight;
-            const Qf = (UF * 1000) / Td; // mL/min
+            dataEl.value = header + "\n" + row;
+            alertEl.value = "100";
             
-            // HDF adjustments
-            let Qd_effective = Qd;
-            if (qdPlus === 0) {
-                Qd_effective = Qd - hdfPreDil - hdfPostDil;
+            const origOpen = window.open;
+            const origAlert = window.alert;
+            const origPrompt = window.prompt;
+            const origConfirm = window.confirm;
+            
+            window._popupContent = '';
+            window.open = function() {
+                return {
+                    document: {
+                        write: (html) => { window._popupContent += html + '\n'; },
+                        close: () => {}
+                    },
+                    focus: () => {}
+                };
+            };
+            window.alert = () => {};
+            window.prompt = () => "100";
+            window.confirm = () => true;
+
+            if (typeof load === 'function' && typeof VERSION === 'undefined') load();
+
+            Calculate_two_pool_new();
+
+            window.open = origOpen;
+            window.alert = origAlert;
+            window.prompt = origPrompt;
+            window.confirm = origConfirm;
+
+            const html = window._popupContent;
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            const tds = Array.from(tmp.querySelectorAll('td'));
+            if (tds.length < 2) {
+                return { VERSION: "2.15", ERRORMES: "Calculation failed" };
             }
             
-            // In-vivo KoA adjustment
-            const KoA_inVivo = KoA * 0.75;
-            
-            // ============ MODE-DEPENDENT CALCULATIONS ============
-            let KTOT_LABDAY, V1P, V2P, spKtV, eqKtV, Kdif;
-            let est_postBUN = 0;
-            let MODE = "default";
-            
-            if (INPUT_MODE === '999') {
-                // Kd input mode
-                MODE = "999 mode";
-                KTOT_LABDAY = MULTIPURPOSE;
-                V1P = postWeight * 0.58 * 1000; // mL
-                V2P = V1P;
-                spKtV = KTOT_LABDAY * Td / V1P;
-                eqKtV = calculateEqKtV(spKtV, Td);
-                Kdif = KTOT_LABDAY - Qf * 0.5; // Simplified
-            } else if (INPUT_MODE === '998') {
-                // Volume input mode
-                MODE = "998 mode";
-                V2P = MULTIPURPOSE * 1000; // Convert L to mL
-                V1P = V2P;
-                KTOT_LABDAY = calculateKd(KoA_inVivo, Qb, Qd_effective, Qf, hdfPreDil);
-                spKtV = KTOT_LABDAY * Td / V1P;
-                eqKtV = calculateEqKtV(spKtV, Td);
-                Kdif = KTOT_LABDAY - Qf * 0.5;
-            } else if (INPUT_MODE === '997') {
-                // OCM_KT input mode
-                MODE = "997 mode";
-                const OCM_KT = MULTIPURPOSE; // Liters
-                V2P = postWeight * 0.58 * 1000;
-                V1P = V2P;
-                KTOT_LABDAY = (OCM_KT * 1000) / Td; // mL/min
-                spKtV = KTOT_LABDAY * Td / V1P;
-                eqKtV = calculateEqKtV(spKtV, Td);
-                Kdif = KTOT_LABDAY - Qf * 0.5;
-            } else if (INPUT_MODE === '996') {
-                // No postBUN mode
-                MODE = "996 mode";
-                const OCM_KT = MULTIPURPOSE; // Liters
-                V2P = EXTRA1 * 1000; // V from EXTRA1 field
-                V1P = V2P;
-                KTOT_LABDAY = (OCM_KT * 1000) / Td;
-                spKtV = KTOT_LABDAY * Td / V1P;
-                eqKtV = calculateEqKtV(spKtV, Td);
-                Kdif = KTOT_LABDAY - Qf * 0.5;
-                // Estimate postBUN for 996 mode
-                est_postBUN = preBUN * Math.exp(-spKtV);
-            } else {
-                // Default mode
-                MODE = "default";
-                KTOT_LABDAY = calculateKd(KoA_inVivo, Qb, Qd_effective, Qf, hdfPreDil);
-                V1P = postWeight * 0.55 * 1000; // Single-pool V in mL
-                V2P = postWeight * 0.58 * 1000; // Two-pool V in mL
-                spKtV = calculateSpKtV(preBUN, postBUN, UF, postWeight, Td);
-                eqKtV = calculateEqKtV(spKtV, Td);
-                // Diffusive clearance calculation
-                const DILUTION_FACTOR = 1 - 0.3 * (hdfPreDil / Qb);
-                const CONVECTION = Qf + hdfPostDil;
-                Kdif = (KTOT_LABDAY - DILUTION_FACTOR * CONVECTION) / (DILUTION_FACTOR - DILUTION_FACTOR * CONVECTION / Qb);
-            }
-            
-            // ============ URR CALCULATION ============
-            let URR;
-            if (INPUT_MODE === '996') {
-                URR = 100 * (1 - est_postBUN / preBUN);
-            } else {
-                URR = 100 * (1 - postBUN / preBUN);
-            }
-            
-            // ============ SCHEDULE-BASED CALCULATIONS ============
-            const schedule = data.SCHEDULE || '135';
-            const freqPerWeek = schedule === 'qod' ? 3.5 : schedule.length;
-            const daysPerWeek = freqPerWeek;
-            const interdialyticTime = ((7 - daysPerWeek) * 1440 / daysPerWeek); // minutes
-            
-            // ============ VOLUME CALCULATIONS ============
-            // Two-pool volume in liters (V2PL)
-            const V2pL = V2P / 1000; // Convert mL to L
-            
-            // Anthropometric volume (Watson for adults, Morgenstern for children)
-            let Vant;
-            const isChild = age < 18;
-            if (isChild) {
-                // Morgenstern formula for children
-                Vant = 0.021 * Math.pow(postWeight, 0.647) * Math.pow(height, 0.548);
-            } else {
-                // Watson formula for adults
-                if (data.SEX === 'm') {
-                    Vant = 2.447 - 0.09156 * age + 0.1074 * height + 0.3362 * postWeight;
-                } else if (data.SEX === 'f') {
-                    Vant = -2.097 + 0.1069 * height + 0.2466 * postWeight;
-                } else {
-                    Vant = postWeight * 0.55;
+            let headerText = '';
+            let rawDataText = '';
+            for (let t of tds) {
+                const text = t.textContent.trim();
+                if (text.startsWith('REPORT,')) {
+                    headerText = text;
+                } else if (text.includes('SubjectID:') && text.includes('--') && !text.includes('Error!')) {
+                    rawDataText = text;
                 }
             }
-            const V_ratio = V2pL / Vant;
             
-            // ============ BODY SURFACE AREA ============
-            let SA;
-            if (isChild) {
-                // Gehan & George formula for children
-                SA = 0.0235 * Math.pow(height, 0.42246) * Math.pow(postWeight, 0.51456);
-            } else {
-                // Du Bois formula for adults
-                SA = 0.007184 * Math.pow(height, 0.725) * Math.pow(postWeight, 0.425);
-            }
-            SA = SA * (1 - amputS / 100); // Amputation adjustment
-            
-            const Vant_S = Vant / SA; // Volume to surface area ratio
-            
-            // Median V/S ratio for normalization (reference value)
-            const MEDIANVSRATIO = 20; // Approximate median for adults
-            
-            // ============ G2P CALCULATION (Iterative) ============
-            const Cavg = (preBUN + (INPUT_MODE === '996' ? est_postBUN : postBUN)) / 2;
-            let G2P = parseFloat(V2pL * (preBUN - (INPUT_MODE === '996' ? est_postBUN : postBUN)) * 10 / interdialyticTime + Kru_input * Cavg / 100);
-            
-            // Iterative refinement (simplified - actual would use full mass balance)
-            for (let i = 0; i < 3; i++) {
-                const TACw_estimate = G2P / (Kru_input + KTOT_LABDAY * freqPerWeek / 10080 * V2P);
-                G2P = V2pL * (preBUN - (INPUT_MODE === '996' ? est_postBUN : postBUN)) * 10 / interdialyticTime + Kru_input * TACw_estimate / 100;
+            if (!headerText || !rawDataText) {
+                return { VERSION: "2.15", ERRORMES: "Calculation failed parsing output" };
             }
             
-            // ============ PCR CALCULATIONS ============
-            const PCRN_2P = 5.423 * G2P / V2pL + 0.168;
-            
-            // ============ TAC AND PEAK BUN ============
-            // Time-averaged BUN (whole blood, plasma-fied)
-            const TAC_wb = Cavg * 93 / (bunUnits === 'mmol/l' ? 2.8 : 1);
-            
-            // Peak BUN (whole blood) - simplified as preBUN for the lab day
-            const PEAKBUN_wb = preBUN * 93 / (bunUnits === 'mmol/l' ? 2.8 : 1);
-            
-            // ============ KRU CALCULATIONS ============
-            let KRU_calc = 0;
-            let TACBUN_COL = 0;
-            if (Kru_input === 999 && UUNCONC > 0 && UVOL > 0 && UDUR > 0) {
-                // Calculate Kru from urine collection
-                TACBUN_COL = 0.90 * preBUN / 93; // Initial estimate
-                // Convert UUNCONC if mmol/L
-                let uunMgDl = UUNCONC;
-                if (bunUnits === 'mmol/l') {
-                    uunMgDl = UUNCONC * 2.8;
-                }
-                KRU_calc = (uunMgDl * UVOL) / (TACBUN_COL * UDUR);
+            const prefixMatch = rawDataText.indexOf(' -- ');
+            if (prefixMatch > -1) {
+                 rawDataText = rawDataText.substring(prefixMatch + 4);
             }
-            const KRU = Kru_input === 999 ? KRU_calc : Kru_input;
+            const dataText = rawDataText;
             
-            // ============ stdKt/V CALCULATIONS ============
-            // Dialysis-only stdKt/V (Kru = 0)
-            const DstdKtV = calculateStdKtV(eqKtV, freqPerWeek, Td, 0, V2P);
+            const sep = (headerText.match(/;/g) || []).length > 4 ? ';' : ',';
+            const headers = headerText.split(sep).map(s => s.trim());
+            let dataParts = dataText.split(sep).map(s => s.trim());
+            if (sep === ';') dataParts = dataParts.map(s => s.replace(',', '.'));
             
-            // Full stdKt/V (including Kru)
-            const stdKtV = calculateStdKtV(eqKtV, freqPerWeek, Td, KRU, V2P);
-            
-            // Surface area normalized stdKt/V
-            const SAN_DstdKtV = (Vant / SA) / MEDIANVSRATIO * DstdKtV;
-            const SAN_stdKtV = (Vant / SA) / MEDIANVSRATIO * stdKtV;
-            
-            // ============ EKRUave CALCULATION ============
-            const EKRUave = G2P / Cavg;
-            
-            // ============ RETURN ALL OUTPUTS ============
+            const dict = {};
+            headers.forEach((h, i) => { dict[h] = dataParts[i] || ''; });
+
             return {
-                // Version and Status
-                VERSION: VERSION,
-                ERRORMES: ERRORMES,
-                INPUT_MODE: INPUT_MODE,
-                MODE: MODE,
-                
-                // URR
-                URR: URR.toFixed(1),
-                
-                // Single-pool results
-                spKtV: spKtV.toFixed(3),
-                KD_labday: KTOT_LABDAY.toFixed(1),
-                Kdif: Kdif.toFixed(1),
-                
-                // Double-pool results
-                eqKtV: eqKtV.toFixed(3),
-                rebound_pct: spKtV > 0 ? ((spKtV - eqKtV) / spKtV * 100).toFixed(1) : '0.0',
-                
-                // Urea generation
-                G2P: G2P.toFixed(2),
-                PCRN_2P: PCRN_2P.toFixed(2),
-                V2pL: V2pL.toFixed(2),
-                
-                // TAC and Peak
-                TAC_wb: TAC_wb.toFixed(1),
-                PEAKBUN_wb: PEAKBUN_wb.toFixed(1),
-                
-                // Kru values
-                KRU_input: Kru_input.toFixed(2),
-                KRU_calc: KRU_calc.toFixed(2),
-                KRU: KRU.toFixed(2),
-                
-                // stdKt/V values
-                DstdKtV: DstdKtV.toFixed(3),
-                stdKtV: stdKtV.toFixed(3),
-                SAN_DstdKtV: SAN_DstdKtV.toFixed(3),
-                SAN_stdKtV: SAN_stdKtV.toFixed(3),
-                
-                // Volume values
-                Vant: Vant.toFixed(2),
-                V_ratio: V_ratio.toFixed(2),
-                SA: SA.toFixed(3),
-                Vant_S: Vant_S.toFixed(2),
-                
-                // EKRU and estimated postBUN
-                EKRUave: EKRUave.toFixed(2),
-                est_postBUN: est_postBUN.toFixed(1),
-                TACBUN_COL: TACBUN_COL.toFixed(1),
-                
-                // Treatment info
-                freqPerWeek: freqPerWeek.toFixed(1),
-                Td_hours: (Td / 60).toFixed(1),
-                interdialyticTime: interdialyticTime.toFixed(0),
-                interdialyticHours: (interdialyticTime / 60).toFixed(1),
-                
-                // Additional values for display
-                Cavg: Cavg.toFixed(1),
-                UF: UF.toFixed(2),
-                UF_rate: (UF * 1000 / Td).toFixed(1),
-                Kd: KTOT_LABDAY.toFixed(1),
-                Kd_total: (KTOT_LABDAY + KRU).toFixed(1),
-                preBUN_converted: preBUN.toFixed(1),
-                postBUN_converted: postBUN.toFixed(1),
-                avgBUN: Cavg.toFixed(1),
-                bunUnits: bunUnits
+                VERSION: "2.15",
+                MODE: dict['INPUT_MODE'],
+                ERRORMES: dict['ERRORMES'] || 'none',
+                URR: (parseFloat(dict['URR']) || 0).toFixed(1),
+                spKtV: (parseFloat(dict['spKT/V']) || 0).toFixed(3),
+                KD_labday: (parseFloat(dict['KD_labday']) || 0).toFixed(1),
+                Kdif: (parseFloat(dict['Kdif']) || 0).toFixed(1),
+                eqKtV: (parseFloat(dict['eqKt/V']) || 0).toFixed(3),
+                rebound_pct: ((parseFloat(dict['spKT/V']) - parseFloat(dict['eqKt/V'])) / parseFloat(dict['spKT/V']) * 100).toFixed(1),
+                G2P: (parseFloat(dict['G2P']) || 0).toFixed(2),
+                PCRN_2P: (parseFloat(dict['PCRN_2P']) || 0).toFixed(2),
+                V2pL: (parseFloat(dict['V2PL']) || 0).toFixed(2),
+                TAC_wb: (parseFloat(dict['TAC_wb']) || 0).toFixed(1),
+                PEAKBUN_wb: (parseFloat(dict['PEAKBUN_wb']) || 0).toFixed(1),
+                KRU_input: (parseFloat(dict['KRU_input']) || 0).toFixed(2),
+                KRU_calc: (parseFloat(dict['KRU_calc']) || 0).toFixed(2),
+                KRU: (parseFloat(dict['KRU_calc']) || 0).toFixed(2),
+                TACBUN_COL: (parseFloat(dict['TACBUN_COL']) || 0).toFixed(1),
+                DstdKtV: (parseFloat(dict['DweeklyKt_V_maxw']) || parseFloat(dict['DstdKtV']) || 0).toFixed(3),
+                stdKtV: (parseFloat(dict['FULLKRU_stdKt_V']) || parseFloat(dict['stdKtV']) || 0).toFixed(3),
+                SAN_DstdKtV: (parseFloat(dict['D_SANSTDKTV']) || parseFloat(dict['SAN_DstdKtV']) || 0).toFixed(3),
+                SAN_stdKtV: (parseFloat(dict['SAN_FULLKRU_TSTDKTV']) || parseFloat(dict['SAN_stdKtV']) || 0).toFixed(3),
+                Vant: dict['Vant'],
+                V_ratio: dict['V2PL/Vant'],
+                SA: dict['SA'],
+                Vant_S: dict['Vant/S'],
+                EKRUave: (parseFloat(dict['EKRUave']) || 0).toFixed(2),
+                est_postBUN: parseFloat(dict['est_postBUN']) || 0,
+                preBUN_converted: prebun,
+                postBUN_converted: postbun,
+                Cavg: ((parseFloat(prebun) + parseFloat(postbun)) / 2).toFixed(1),
+                UF: (parseFloat(data.PREWEIGHT || 0) - parseFloat(data.POSTWEIGHT || 0)).toFixed(2),
+                UF_rate: ((parseFloat(data.PREWEIGHT || 0) - parseFloat(data.POSTWEIGHT || 0)) * 1000 / (parseFloat(data.TDD || 1) / 60)).toFixed(1),
+                Td_hours: (parseFloat(tdd) / 60).toFixed(1),
+                freqPerWeek: freq,
+                interdialyticHours: (((10080 / freq) - parseFloat(tdd)) / 60).toFixed(1),
+                interdialyticTime: Math.round((10080 / freq) - parseFloat(tdd)),
+                bunUnits: bunUnit
             };
         }
+
+
 
         function calculateKd(KoA, Qb, Qd, Qf, hdfPreDil) {
             // Simplified Kd calculation using mass transfer
